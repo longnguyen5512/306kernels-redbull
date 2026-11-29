@@ -6,17 +6,17 @@ This file provides guidance to Antigravity and other AI coding agents when worki
 
 This is the Linux 4.19 kernel for the Pixel 4a 5G (`bramble`), Pixel 5 (`redfin`), and Pixel 5a (`barbet`) — all board `redbull` — with KernelSU-Next, SUSFS, and Droidspaces. This checkout is the **`3.4.2-dev`** branch of `longnguyen5512/306kernels-redbull` (`fork`), whose upstream (`origin`) is `306bobby-android/306kernels-redbull`; base branch `17.0` tracks crDroid's `android_kernel_google_redbull` 17.0 (LineageOS 24.0). It is the kernel for the Pixel 5 stack in `../pixel5-root-suite/`. This is a large kernel tree; `README.md` describes what the output zip flashes.
 
-**This directory is a mount point for `../306kernels-redbull.sparseimage`, a case-sensitive APFS volume.** If it looks empty, the image isn't mounted. Never move or delete the sparse image.
+**This directory is a mount point for a case-sensitive APFS sparseimage** (created and mounted per the suite README's macOS clone steps). If it looks empty, the image isn't mounted. Never move or delete the sparseimage backing it.
 
 ## Build
 
-Build **from `../306kernels-redbull-docker/`**, which is the maintained path on macOS (the kernel needs a case-sensitive FS and a Linux cross-toolchain):
+Build **from this repo's own `docker/` directory**, the portable path on macOS (the kernel needs a case-sensitive FS and a Linux cross-toolchain):
 
 ```bash
-../306kernels-redbull-docker/build.sh      # Docker Desktop must be running
+cd docker && ./build.sh      # Docker Desktop must be running
 ```
 
-That tars this tree into a Docker volume and runs the real build logic, which lives **in this repo** at `.github/ci/`:
+`docker/build.sh` computes the kernel source as its own parent (`$SCRIPT_DIR/..`), tars this tree into a Docker volume, and runs the real build logic at `.github/ci/`; the finished AnyKernel3 zip lands in `docker/out/`:
 - `.github/ci/build.sh <tree> <out> <stage>`: `make O=<out> ARCH=arm64 LLVM=1 LLVM_IAS=1 redbull_defconfig Image.lz4 modules`, then stages `Image.lz4`, the stripped `*.ko`, and `version.txt`. Needs `CLANG_BIN` set. `KERNEL_LTO=full` (default) needs ~10 GB RAM for the single ld.lld link; `thin` is lighter and codegen-only. The GitHub CI (`.github/workflows/build.yml`) uses AOSP `clang-r596125` (the clang Lineage 24.0 uses) and adds swap; the Docker image uses Ubuntu's packaged clang/lld instead.
 - `.github/ci/package.sh <stage> <zip>`: assembles the AnyKernel3 zip (AK3 templates in `.github/ci/ak3/`). It writes `Image.lz4` to `boot-files/` and every `*.ko` to `modules/vendor/lib/modules/`, so the flashed modules always match the kernel's vermagic.
 
