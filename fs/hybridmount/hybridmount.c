@@ -15,6 +15,17 @@
 #include <linux/mount.h>
 #include <linux/preempt.h>
 #include "hybridmount.h"
+#include <linux/vfs_provider.h>
+
+/* Built in with provider selection, fs/vfs_provider.c registers the key type
+ * after boot: init code must stay resident, and no /sys/module entry may
+ * advertise a driver that is not selected. */
+#if defined(CONFIG_VFS_PROVIDER_SELECT) && !defined(MODULE)
+#define HM_SELECTABLE
+#define __hm_init
+#else
+#define __hm_init __init
+#endif
 
 /*** Helpers ***/
 
@@ -2611,7 +2622,7 @@ static struct key_type hm_key_type = {
     .instantiate = dummy_key_instantiate,
 };
 
-static int __init hybridmount_init(void)
+static int __hm_init hybridmount_init(void)
 {
     int ret = register_key_type(&hm_key_type);
     if (ret) {
@@ -2641,7 +2652,9 @@ static void __exit hybridmount_exit(void)
 }
 
 MODULE_LICENSE("GPL v2");
+#ifndef HM_SELECTABLE
 MODULE_VERSION(HYBRIDMOUNT_VERSION);
+#endif
 MODULE_AUTHOR("maxsteeel");
 MODULE_DESCRIPTION("Hybrid Mount VFS Path Redirection Subsystem");
 
@@ -2653,5 +2666,12 @@ MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 MODULE_IMPORT_NS(ANDROID_GKI_VFS_EXPORT_ONLY);
 #endif
 
+#ifdef HM_SELECTABLE
+int hybridmount_activate(void)
+{
+    return hybridmount_init();
+}
+#else
 fs_initcall(hybridmount_init);
+#endif
 module_exit(hybridmount_exit);

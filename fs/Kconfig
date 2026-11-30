@@ -328,4 +328,9 @@ source "fs/unicode/Kconfig"
 
 source "fs/nomount/Kconfig"
 source "fs/hybridmount/Kconfig"
+
+# Built-in NoMount and Hybrid Mount must not both be live. See fs/vfs_provider.c.
+config VFS_PROVIDER_SELECT
+	def_bool y
+	depends on KEYS && (NOMOUNT=y || HYBRIDMOUNT=y)
 endmenu

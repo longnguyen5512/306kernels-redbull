@@ -6,6 +6,17 @@
 #include <linux/xattr.h>
 #include <linux/module.h>
 #include "nomount.h"
+#include <linux/vfs_provider.h>
+
+/* Built in with provider selection, fs/vfs_provider.c registers the key type
+ * after boot: init code must stay resident, and no /sys/module entry may
+ * advertise a driver that is not selected. */
+#if defined(CONFIG_VFS_PROVIDER_SELECT) && !defined(MODULE)
+#define NM_SELECTABLE
+#define __nm_init
+#else
+#define __nm_init __init
+#endif
 
 /*** Helpers ***/
 
@@ -2358,7 +2369,7 @@ static struct key_type nm_key_type = {
     .instantiate = dummy_key_instantiate,
 };
 
-static int __init nomount_init(void)
+static int __nm_init nomount_init(void)
 {
     int ret = register_key_type(&nm_key_type);
     if (ret)
@@ -2378,7 +2389,9 @@ static void __exit nomount_exit(void)
 }
 
 MODULE_LICENSE("GPL");
+#ifndef NM_SELECTABLE
 MODULE_VERSION(NOMOUNT_VERSION);
+#endif
 MODULE_AUTHOR("maxsteeel");
 MODULE_DESCRIPTION("NoMount Path Redirection VFS Subsystem");
 
@@ -2390,5 +2403,12 @@ MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 MODULE_IMPORT_NS(ANDROID_GKI_VFS_EXPORT_ONLY);
 #endif
 
+#ifdef NM_SELECTABLE
+int nomount_activate(void)
+{
+    return nomount_init();
+}
+#else
 fs_initcall(nomount_init);
+#endif
 module_exit(nomount_exit);

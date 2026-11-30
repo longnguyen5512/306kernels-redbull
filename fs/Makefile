@@ -138,3 +138,4 @@ obj-$(CONFIG_EROFS_FS)		+= erofs/
 
 obj-$(CONFIG_NOMOUNT) += nomount/
 obj-$(CONFIG_HYBRIDMOUNT) += hybridmount/
+obj-$(CONFIG_VFS_PROVIDER_SELECT) += vfs_provider.o
