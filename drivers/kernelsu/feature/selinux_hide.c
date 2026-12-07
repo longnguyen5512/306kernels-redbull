@@ -666,6 +666,8 @@ static int ksu_selinux_hide_init_thread(void *data)
     ksu_selinux_hide_add_type("lsposed_file");
     ksu_selinux_hide_add_type("xposed_data");
     ksu_selinux_hide_add_type("xposed_file");
+    ksu_selinux_hide_add_type("zygisk_file");
+    ksu_selinux_hide_add_type("yukizygisk_file");
     ksu_selinux_hide_add_type("adbroot");
     ksu_selinux_hide_add_type("msd_app");
     ksu_selinux_hide_add_type("msd_daemon");
