@@ -25,6 +25,7 @@
 #include <linux/security.h>
 #include <linux/uio.h>
 #include <linux/uaccess.h>
+#include <linux/vfs_provider.h>
 #include <keys/request_key_auth-type.h>
 #include "internal.h"
 
@@ -78,6 +79,9 @@ SYSCALL_DEFINE5(add_key, const char __user *, _type,
 	ret = key_get_type_from_user(type, _type, sizeof(type));
 	if (ret < 0)
 		goto error;
+
+	/* May register a VFS driver's key type on its first use. */
+	vfs_provider_prepare(type);
 
 	description = NULL;
 	if (_description) {
