@@ -1,0 +1,28 @@
+services:
+  kbuild:
+    image: 306kernels-redbull-kbuild:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - KERNEL_LTO=${KERNEL_LTO:-thin}
+      - LOCALVERSION=${LOCALVERSION:-}
+      - KERNEL_SHA=${KERNEL_SHA:-}
+      - USE_CCACHE=${USE_CCACHE:-1}
+      - CLEAN=${CLEAN:-1}
+    volumes:
+      - ..:/host-src:ro
+      - ./build-kernel-inner.sh:/workspace/build-kernel-inner.sh:ro
+      - ./out:/workspace/dist
+      - kbuild_src:/workspace/kernel
+      - kbuild_out:/workspace/out
+      - kbuild_stage:/workspace/stage
+      - kbuild_ccache:/workspace/ccache
+    working_dir: /workspace
+    command: ["/bin/bash", "/workspace/build-kernel-inner.sh"]
+
+volumes:
+  kbuild_src:
+  kbuild_out:
+  kbuild_stage:
+  kbuild_ccache:

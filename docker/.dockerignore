@@ -1,0 +1,4 @@
+out/
+stage/
+*.zip
+.DS_Store
