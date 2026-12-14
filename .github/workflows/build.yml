@@ -22,6 +22,8 @@ permissions:
 env:
   CLANG_VER: clang-r596125
   CLANG_TAG: android-17.0.0_r1
+  # Manager release whose UAPI matches drivers/kernelsu; bump with the driver.
+  KSUN_MANAGER: v3.4.2
 
 jobs:
   build:
@@ -100,6 +102,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          susfs=$(sed -n 's/^#define SUSFS_VERSION "\(.*\)"/\1/p' include/linux/susfs.h)
           gh release create "${{ steps.pkg.outputs.name }}" "${{ steps.pkg.outputs.zip }}" \
             --title "${{ steps.pkg.outputs.name }}" \
-            --notes "$(printf 'Kernel: %s\nSource: %s\n\nFlash in recovery or with KernelFlasher. The zip replaces boot, the vendor_boot first-stage modules and /vendor/lib/modules. Re-flash after every ROM update.' "${{ steps.pkg.outputs.ver }}" "$GITHUB_SHA")"
+            --notes "$(printf 'Kernel: %s\nKernelSU-Next manager: %s\nsusfs: %s\nSource: %s\n\nFlash in recovery or with KernelFlasher. The zip replaces boot, the vendor_boot first-stage modules and /vendor/lib/modules. Re-flash after every ROM update.' "${{ steps.pkg.outputs.ver }}" "$KSUN_MANAGER" "$susfs" "$GITHUB_SHA")"
