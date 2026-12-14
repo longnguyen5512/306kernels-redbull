@@ -168,6 +168,10 @@ static inline void task_state(struct seq_file *m, struct pid_namespace *ns,
 	if (tracer)
 		tpid = task_pid_nr_ns(tracer, ns);
 
+	/* Hide init (PID 1) ptrace attachment (e.g. NeoZygisk) from unprivileged /proc readers without triggering CAP_SYS_ADMIN AVC audits */
+	if (tpid && task_tgid_nr(p) == 1 && !uid_eq(current_uid(), GLOBAL_ROOT_UID))
+		tpid = 0;
+
 	tgid = task_tgid_nr_ns(p, ns);
 	ngid = task_numa_group_id(p);
 	cred = get_task_cred(p);

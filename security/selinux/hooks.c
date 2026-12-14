@@ -3127,6 +3127,11 @@ static bool has_cap_mac_admin(bool audit)
 	return true;
 }
 
+#ifdef CONFIG_KSU
+extern const char *ksu_selinux_hide_rewrite_fast(const char *str, size_t size,
+						char *buf, size_t buf_sz);
+#endif
+
 static int selinux_inode_setxattr(struct dentry *dentry, const char *name,
 				  const void *value, size_t size, int flags)
 {
@@ -3167,8 +3172,18 @@ static int selinux_inode_setxattr(struct dentry *dentry, const char *name,
 	if (rc)
 		return rc;
 
+#ifdef CONFIG_KSU
+	{
+		char fake_ctx[128];
+		const char *ctx = ksu_selinux_hide_rewrite_fast(
+			value, size, fake_ctx, sizeof(fake_ctx));
+		rc = security_context_to_sid(&selinux_state, (char *)ctx, size,
+					     &newsid, GFP_KERNEL);
+	}
+#else
 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
 				     GFP_KERNEL);
+#endif
 	if (rc == -EINVAL) {
 		if (!has_cap_mac_admin(true)) {
 			struct audit_buffer *ab;
@@ -3353,8 +3368,18 @@ static int selinux_inode_setsecurity(struct inode *inode, const char *name,
 	if (!value || !size)
 		return -EACCES;
 
+#ifdef CONFIG_KSU
+	{
+		char fake_ctx[128];
+		const char *ctx = ksu_selinux_hide_rewrite_fast(
+			value, size, fake_ctx, sizeof(fake_ctx));
+		rc = security_context_to_sid(&selinux_state, (char *)ctx, size,
+					     &newsid, GFP_KERNEL);
+	}
+#else
 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
 				     GFP_KERNEL);
+#endif
 	if (rc)
 		return rc;
 
@@ -6371,8 +6396,19 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 			str[size-1] = 0;
 			size--;
 		}
+#ifdef CONFIG_KSU
+		{
+			char fake_ctx[128];
+			const char *ctx = ksu_selinux_hide_rewrite_fast(
+				value, size, fake_ctx, sizeof(fake_ctx));
+			error = security_context_to_sid(&selinux_state,
+							(char *)ctx, size,
+							&sid, GFP_KERNEL);
+		}
+#else
 		error = security_context_to_sid(&selinux_state, value, size,
 						&sid, GFP_KERNEL);
+#endif
 		if (error == -EINVAL && !strcmp(name, "fscreate")) {
 			if (!has_cap_mac_admin(true)) {
 				struct audit_buffer *ab;
